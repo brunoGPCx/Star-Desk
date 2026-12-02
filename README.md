@@ -7,7 +7,7 @@ O Star Desk é uma versão personalizada do [RustDesk](https://github.com/rustde
 ## O que já vem pronto
 - Nome **Star Desk**, ícone e logo da estrela da Star Aduana
 - Visual preto e branco com verde de destaque (identidade do site staraduana.com)
-- Servidor de ID/Relay `136.248.97.187` e chave pública **embutidos**: quem instala não configura nada
+- Servidor de ID/Relay `187.53.101.45` e chave pública **embutidos**: quem instala não configura nada
 - Tudo que o RustDesk faz: controle de tela, mouse e teclado, transferência de arquivos, chat, vários monitores, acesso sem supervisão (senha fixa), conexão direta P2P ou por relay
 - Instalador para **Windows 10 e 11 (64 bits)**: `.exe` (instala ou roda direto) e `.msi` (para instalar em vários PCs)
 
