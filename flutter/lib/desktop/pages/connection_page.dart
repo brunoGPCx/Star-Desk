@@ -16,6 +16,7 @@ import 'package:flutter_hbb/models/peer_model.dart';
 import '../../common.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../../common/widgets/peer_tab_page.dart';
+import '../widgets/stardesk_peers.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../models/platform_model.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
@@ -329,15 +330,7 @@ class _ConnectionPageState extends State<ConnectionPage>
               ],
             ).marginOnly(right: 28),
             SizedBox(height: 28),
-            Text(
-              'COMPUTADORES',
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
-                  color: textColor?.withOpacity(0.45)),
-            ).marginOnly(bottom: 4),
-            Expanded(child: PeerTabPage()),
+            Expanded(child: StarDeskPeers()),
           ],
         ).paddingOnly(left: 28.0, right: 12)),
         if (!isOutgoingOnly) const Divider(height: 1),

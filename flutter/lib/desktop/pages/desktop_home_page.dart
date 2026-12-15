@@ -219,10 +219,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   BoxDecoration _cardDecoration(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
-      color: isDark ? const Color(0xFF18181B) : Colors.white,
+      color: isDark ? const Color(0xFF0B0C0F) : Colors.white,
       borderRadius: BorderRadius.circular(14),
       border: Border.all(
-          color: isDark ? const Color(0xFF27272A) : const Color(0xFFE4E4E7)),
+          color: isDark ? Colors.white.withOpacity(0.14) : const Color(0xFFE4E4E7)),
+      boxShadow: isDark
+          ? [BoxShadow(color: Colors.white.withOpacity(0.05), blurRadius: 18)]
+          : null,
     );
   }
 
@@ -293,10 +296,17 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 isDense: true,
                 contentPadding: EdgeInsets.only(top: 6, bottom: 4),
               ),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.2,
+                shadows: Theme.of(context).brightness == Brightness.dark
+                    ? [
+                        Shadow(
+                            color: Colors.white.withOpacity(0.35),
+                            blurRadius: 14)
+                      ]
+                    : null,
               ),
             ).workaroundFreezeLinuxMint(),
           ),
@@ -335,9 +345,95 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         value: gFFI.serverModel,
         child: Consumer<ServerModel>(
           builder: (context, model, child) {
-            return buildPasswordBoard2(context, model);
+            return buildUnattendedBoard(context, model);
           },
         ));
+  }
+
+  Future<void> _setUnattended(ServerModel model, bool on) async {
+    if (!on) {
+      await model.setApproveMode('click');
+      return;
+    }
+    enable() async {
+      await model.setVerificationMethod(kUsePermanentPassword);
+      await model.setApproveMode('both');
+    }
+
+    final passwordSet =
+        (await bind.mainGetCommon(key: "permanent-password-set")) == "true";
+    if (passwordSet) {
+      await enable();
+    } else {
+      setPasswordDialog(notEmptyCallback: () => enable());
+    }
+  }
+
+  Widget buildUnattendedBoard(BuildContext context, ServerModel model) {
+    final textColor = Theme.of(context).textTheme.titleLarge?.color;
+    final on = model.approveMode != 'click';
+    final canEdit = !bind.isDisableSettings();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      decoration: _cardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Acesso sem supervisão',
+                        style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: textColor)),
+                    const SizedBox(height: 2),
+                    Text(
+                        on
+                            ? 'Quem tiver a senha entra sem ninguém aceitar.'
+                            : 'Desligado: cada acesso precisa ser aceito aqui.',
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.35,
+                            color: textColor?.withOpacity(0.55))),
+                  ],
+                ),
+              ),
+              Transform.scale(
+                scale: 0.85,
+                child: Switch(
+                  value: on,
+                  activeColor: Colors.black,
+                  activeTrackColor: Colors.white,
+                  inactiveThumbColor: const Color(0xFF71717A),
+                  inactiveTrackColor: Colors.transparent,
+                  onChanged: canEdit ? (v) => _setUnattended(model, v) : null,
+                ),
+              ),
+            ],
+          ),
+          if (on && canEdit && !isChangePermanentPasswordDisabled())
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                onPressed: () => setPasswordDialog(),
+                icon: const Icon(Icons.key_outlined, size: 16),
+                label: const Text('Trocar senha de acesso'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: textColor,
+                  side: BorderSide(color: textColor!.withOpacity(0.25)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   buildPasswordBoard2(BuildContext context, ServerModel model) {
@@ -436,7 +532,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Text(
             isOutgoingOnly
                 ? 'Conecte-se a outro computador pelo ID.'
-                : 'Passe o ID e a senha para quem vai acessar este computador.',
+                : 'Passe o ID para quem vai acessar. Quando conectarem, você clica em Aceitar.',
             style: TextStyle(
                 fontSize: 12.5, height: 1.4, color: textColor?.withOpacity(0.55)),
           ),
