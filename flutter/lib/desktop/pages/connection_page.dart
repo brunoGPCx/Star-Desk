@@ -341,6 +341,21 @@ class _ConnectionPageState extends State<ConnectionPage>
     );
   }
 
+  /// Callback for the connect button.
+  /// Connects to the selected peer.
+  void onConnect(
+      {bool isFileTransfer = false,
+      bool isViewCamera = false,
+      bool isTerminal = false,
+      bool isTcpTunneling = false}) {
+    var id = _idController.id;
+    connect(context, id,
+        isFileTransfer: isFileTransfer,
+        isViewCamera: isViewCamera,
+        isTerminal: isTerminal,
+        isTcpTunneling: isTcpTunneling);
+  }
+
   Widget _buildRemoteIDTextField(BuildContext context) {
     var w = Container(
       child: Ink(
