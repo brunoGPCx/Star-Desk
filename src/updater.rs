@@ -194,6 +194,10 @@ fn check_update(manually: bool) -> ResultType<()> {
         return Ok(());
     }
     #[cfg(target_os = "windows")]
+    if crate::is_custom_client() {
+        return check_update_stardesk();
+    }
+    #[cfg(target_os = "windows")]
     let update_msi = crate::platform::is_msi_installed()? && !crate::is_custom_client();
     #[cfg(not(target_os = "windows"))]
     let update_msi = false;
@@ -244,6 +248,85 @@ fn check_update(manually: bool) -> ResultType<()> {
                 )?;
             }
         }
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+const STARDESK_RELEASE_API: &str =
+    "https://api.github.com/repos/brunoGPCx/Star-Desk/releases/tags/star-desk-latest";
+#[cfg(target_os = "windows")]
+const STARDESK_DOWNLOAD_PREFIX: &str =
+    "https://github.com/brunoGPCx/Star-Desk/releases/download/star-desk-latest/";
+
+// Star Desk publishes every build to one GitHub release, with assets named
+// StarDesk-<version>-x86_64.{exe,msi}; the highest version above ours wins.
+#[cfg(any(target_os = "windows", test))]
+fn stardesk_asset_version(name: &str, ext: &str) -> Option<String> {
+    let version = name
+        .strip_prefix("StarDesk-")?
+        .strip_suffix(&format!("-x86_64.{ext}"))?;
+    let parts: Vec<&str> = version.split('.').collect();
+    if parts.len() != 3
+        || parts
+            .iter()
+            .any(|p| p.is_empty() || !p.chars().all(|c| c.is_ascii_digit()))
+    {
+        return None;
+    }
+    Some(version.to_owned())
+}
+
+#[cfg(target_os = "windows")]
+fn check_update_stardesk() -> ResultType<()> {
+    let update_msi = crate::platform::is_msi_installed()?;
+    let ext = if update_msi { "msi" } else { "exe" };
+    let client = crate::hbbs_http::create_http_client_with_url_strict(STARDESK_RELEASE_API)?;
+    let response = client
+        .get(STARDESK_RELEASE_API)
+        .header("User-Agent", "StarDesk-updater")
+        .header("Accept", "application/vnd.github+json")
+        .send()?;
+    if !response.status().is_success() {
+        bail!("Star Desk release query failed: {}", response.status());
+    }
+    let release: serde_json::Value = serde_json::from_slice(&response.bytes()?)?;
+    let current = hbb_common::get_version_number(crate::VERSION);
+    let mut best: Option<(i64, String, String, u64, String)> = None;
+    for asset in release["assets"].as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
+        let Some(name) = asset["name"].as_str() else {
+            continue;
+        };
+        let Some(version) = stardesk_asset_version(name, ext) else {
+            continue;
+        };
+        let number = hbb_common::get_version_number(&version);
+        if number <= current || best.as_ref().map_or(false, |b| b.0 >= number) {
+            continue;
+        }
+        let (Some(url), Some(size), Some(sha256)) = (
+            asset["browser_download_url"].as_str(),
+            asset["size"].as_u64(),
+            asset["digest"]
+                .as_str()
+                .and_then(|d| d.strip_prefix("sha256:")),
+        ) else {
+            continue;
+        };
+        if !url.starts_with(STARDESK_DOWNLOAD_PREFIX) {
+            continue;
+        }
+        best = Some((number, version, url.to_owned(), size, sha256.to_owned()));
+    }
+    let Some((_, version, url, size, sha256)) = best else {
+        log::debug!("Star Desk is up to date ({})", crate::VERSION);
+        return Ok(());
+    };
+    log::info!("Star Desk update available: {} -> {}", crate::VERSION, version);
+    let file_path = std::env::temp_dir().join(format!("StarDesk-{version}-x86_64.{ext}"));
+    ensure_verified_update_artifact(&url, &file_path, size, &sha256)?;
+    if has_no_active_conns() {
+        update_new_version(update_msi, &version, &file_path, &sha256);
     }
     Ok(())
 }
@@ -633,4 +716,20 @@ pub fn check_update_as_root() -> ResultType<bool> {
         );
     }
     result.map(|_| true)
+}
+
+#[cfg(test)]
+mod stardesk_tests {
+    use super::stardesk_asset_version;
+
+    #[test]
+    fn stardesk_asset_version_reads_versioned_assets_only() {
+        assert_eq!(
+            stardesk_asset_version("StarDesk-1.5.12-x86_64.exe", "exe").as_deref(),
+            Some("1.5.12")
+        );
+        assert_eq!(stardesk_asset_version("StarDesk-x86_64.exe", "exe"), None);
+        assert_eq!(stardesk_asset_version("StarDesk-1.5.12-x86_64.msi", "exe"), None);
+        assert_eq!(stardesk_asset_version("StarDesk-1.5.x-x86_64.exe", "exe"), None);
+    }
 }

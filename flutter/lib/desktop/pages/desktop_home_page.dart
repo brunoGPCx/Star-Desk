@@ -37,6 +37,7 @@ const borderColor = Color(0xFF2F65BA);
 class _DesktopHomePageState extends State<DesktopHomePage>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   final _leftPaneScrollController = ScrollController();
+  final _starDeskSection = 0.obs;
 
   @override
   bool get wantKeepAlive => true;
@@ -108,33 +109,116 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 ],
               ),
             ),
-          buildBrandHeader(context),
           Expanded(
-            child: SingleChildScrollView(
-              controller: _leftPaneScrollController,
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildStarDeskNav(context, isDark),
+                Expanded(
+                  child: Column(
                     children: [
-                      SizedBox(width: 300, child: left),
-                      const SizedBox(width: 18),
-                      Expanded(child: ConnectionPage()),
+                      buildBrandHeader(context),
+                      Expanded(
+                        child: Obx(() => SingleChildScrollView(
+                              controller: _leftPaneScrollController,
+                              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                              child: _starDeskSection.value == 1
+                                  ? const StarDeskPeers()
+                                  : Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            SizedBox(width: 300, child: left),
+                                            const SizedBox(width: 18),
+                                            Expanded(child: ConnectionPage()),
+                                          ],
+                                        ),
+                                        buildHelpCards(
+                                            stateGlobal.updateUrl.value),
+                                        const SizedBox(height: 24),
+                                        const StarDeskPeers(),
+                                      ],
+                                    ),
+                            )),
+                      ),
                     ],
                   ),
-                  Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
-                  const SizedBox(height: 24),
-                  const StarDeskPeers(),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const Divider(height: 1),
           OnlineStatusWidget(),
         ],
       ),
+    );
+  }
+
+  Widget _buildStarDeskNav(BuildContext context, bool isDark) {
+    final line = isDark ? Colors.white.withOpacity(0.10) : Colors.black12;
+    Widget item(IconData icon, String tip, bool selected, VoidCallback onTap) {
+      final fg = selected
+          ? (isDark ? Colors.white : Colors.black)
+          : (isDark ? Colors.white54 : Colors.black45);
+      return Tooltip(
+        message: tip,
+        waitDuration: const Duration(milliseconds: 300),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Container(
+            width: 40,
+            height: 40,
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              color: selected
+                  ? (isDark ? const Color(0xFF14161B) : Colors.black12)
+                  : Colors.transparent,
+              border: Border.all(
+                  color: selected
+                      ? (isDark ? Colors.white.withOpacity(0.22) : Colors.black26)
+                      : Colors.transparent),
+              boxShadow: selected && isDark
+                  ? [
+                      BoxShadow(
+                          color: Colors.white.withOpacity(0.08),
+                          blurRadius: 12)
+                    ]
+                  : null,
+            ),
+            child: Icon(icon, size: 20, color: fg),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: 64,
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0B0C0F) : null,
+        border: Border(right: BorderSide(color: line)),
+      ),
+      padding: const EdgeInsets.only(top: 14),
+      child: Obx(() => Column(
+            children: [
+              Icon(Icons.star_rounded,
+                  size: 26, color: isDark ? Colors.white : Colors.black),
+              const SizedBox(height: 18),
+              item(Icons.home_outlined, 'Início', _starDeskSection.value == 0,
+                  () => _starDeskSection.value = 0),
+              item(Icons.desktop_windows_outlined, 'Computadores',
+                  _starDeskSection.value == 1, () => _starDeskSection.value = 1),
+              const Spacer(),
+              item(Icons.settings_outlined, 'Configurações', false,
+                  () => DesktopTabPage.onAddSetting()),
+              const SizedBox(height: 12),
+            ],
+          )),
     );
   }
 
