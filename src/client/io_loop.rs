@@ -1703,6 +1703,16 @@ impl<T: InvokeUiSession> Remote<T> {
                         self.handler.adapt_size();
                         self.send_toggle_virtual_display_msg(peer).await;
                         self.send_toggle_privacy_mode_msg(peer).await;
+                        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                        {
+                            let mut msg = Message::new();
+                            msg.set_screenshot_request(ScreenshotRequest {
+                                display: vf.display,
+                                sid: crate::stardesk::THUMB_SID.to_owned(),
+                                ..Default::default()
+                            });
+                            allow_err!(peer.send(&msg).await);
+                        }
                     }
                     self.video_format = CodecFormat::from(&vf);
 
@@ -2568,6 +2578,16 @@ impl<T: InvokeUiSession> Remote<T> {
                 Some(message::Union::PeerInfo(pi)) => {
                     self.handler.set_displays(&pi.displays);
                     self.handler.set_platform_additions(&pi.platform_additions);
+                }
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                Some(message::Union::ScreenshotResponse(response))
+                    if response.sid == crate::stardesk::THUMB_SID =>
+                {
+                    if response.msg.is_empty() {
+                        let id = self.handler.get_id();
+                        let data = response.data;
+                        std::thread::spawn(move || crate::stardesk::save_thumbnail(&id, &data));
+                    }
                 }
                 Some(message::Union::ScreenshotResponse(response)) => {
                     crate::client::screenshot::set_screenshot(response.data);

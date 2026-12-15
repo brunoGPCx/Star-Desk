@@ -12,6 +12,7 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
+import 'package:flutter_hbb/desktop/widgets/stardesk_peers.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -36,6 +37,7 @@ const borderColor = Color(0xFF2F65BA);
 class _DesktopHomePageState extends State<DesktopHomePage>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   final _leftPaneScrollController = ScrollController();
+  final _starDeskSection = 0.obs;
 
   @override
   bool get wantKeepAlive => true;
@@ -58,6 +60,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    if (!isIncomingOnly && !bind.isOutgoingOnly()) {
+      return _buildBlock(child: _buildStarDeskHome(context));
+    }
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,6 +72,154 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
       ],
     ));
+  }
+
+  // Star Desk layout: this computer and the connect box side by side,
+  // recent and favorite computers below, status bar at the bottom.
+  Widget _buildStarDeskHome(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final left = ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          buildPresetPasswordWarning(),
+          buildIDBoard(context),
+          buildPasswordBoard(context),
+        ],
+      ),
+    );
+    return Container(
+      color: isDark ? const Color(0xFF08090B) : Theme.of(context).scaffoldBackgroundColor,
+      child: Column(
+        children: [
+          if (isDark)
+            Container(
+              height: 1,
+              margin: const EdgeInsets.symmetric(horizontal: 120),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [
+                  Colors.transparent,
+                  Colors.white.withOpacity(0.7),
+                  Colors.transparent
+                ]),
+                boxShadow: [
+                  BoxShadow(
+                      color: Colors.white.withOpacity(0.5), blurRadius: 8)
+                ],
+              ),
+            ),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildStarDeskNav(context, isDark),
+                Expanded(
+                  child: Column(
+                    children: [
+                      buildBrandHeader(context),
+                      Expanded(
+                        child: Obx(() => SingleChildScrollView(
+                              controller: _leftPaneScrollController,
+                              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                              child: _starDeskSection.value == 1
+                                  ? const StarDeskPeers()
+                                  : Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            SizedBox(width: 300, child: left),
+                                            const SizedBox(width: 18),
+                                            Expanded(child: ConnectionPage()),
+                                          ],
+                                        ),
+                                        buildHelpCards(
+                                            stateGlobal.updateUrl.value),
+                                        const SizedBox(height: 24),
+                                        const StarDeskPeers(),
+                                      ],
+                                    ),
+                            )),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          OnlineStatusWidget(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStarDeskNav(BuildContext context, bool isDark) {
+    final line = isDark ? Colors.white.withOpacity(0.10) : Colors.black12;
+    Widget item(IconData icon, String tip, bool selected, VoidCallback onTap) {
+      final fg = selected
+          ? (isDark ? Colors.white : Colors.black)
+          : (isDark ? Colors.white54 : Colors.black45);
+      return Tooltip(
+        message: tip,
+        waitDuration: const Duration(milliseconds: 300),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Container(
+            width: 40,
+            height: 40,
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              color: selected
+                  ? (isDark ? const Color(0xFF14161B) : Colors.black12)
+                  : Colors.transparent,
+              border: Border.all(
+                  color: selected
+                      ? (isDark ? Colors.white.withOpacity(0.22) : Colors.black26)
+                      : Colors.transparent),
+              boxShadow: selected && isDark
+                  ? [
+                      BoxShadow(
+                          color: Colors.white.withOpacity(0.08),
+                          blurRadius: 12)
+                    ]
+                  : null,
+            ),
+            child: Icon(icon, size: 20, color: fg),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: 64,
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0B0C0F) : null,
+        border: Border(right: BorderSide(color: line)),
+      ),
+      padding: const EdgeInsets.only(top: 14),
+      child: Obx(() => Column(
+            children: [
+              Icon(Icons.star_rounded,
+                  size: 26, color: isDark ? Colors.white : Colors.black),
+              const SizedBox(height: 18),
+              item(Icons.home_outlined, 'Início', _starDeskSection.value == 0,
+                  () => _starDeskSection.value = 0),
+              item(Icons.desktop_windows_outlined, 'Computadores',
+                  _starDeskSection.value == 1, () => _starDeskSection.value = 1),
+              const Spacer(),
+              item(Icons.settings_outlined, 'Configurações', false,
+                  () => DesktopTabPage.onAddSetting()),
+              const SizedBox(height: 12),
+            ],
+          )),
+    );
   }
 
   Widget _buildBlock({required Widget child}) {
@@ -219,10 +372,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   BoxDecoration _cardDecoration(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return BoxDecoration(
-      color: isDark ? const Color(0xFF18181B) : Colors.white,
+      color: isDark ? const Color(0xFF0B0C0F) : Colors.white,
       borderRadius: BorderRadius.circular(14),
       border: Border.all(
-          color: isDark ? const Color(0xFF27272A) : const Color(0xFFE4E4E7)),
+          color: isDark ? Colors.white.withOpacity(0.14) : const Color(0xFFE4E4E7)),
+      boxShadow: isDark
+          ? [BoxShadow(color: Colors.white.withOpacity(0.05), blurRadius: 18)]
+          : null,
     );
   }
 
@@ -255,8 +411,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   buildIDBoard(BuildContext context) {
     final model = gFFI.serverModel;
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 10),
+      padding: const EdgeInsets.fromLTRB(18, 16, 10, 12),
       decoration: _cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,10 +448,17 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 isDense: true,
                 contentPadding: EdgeInsets.only(top: 6, bottom: 4),
               ),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.2,
+                shadows: Theme.of(context).brightness == Brightness.dark
+                    ? [
+                        Shadow(
+                            color: Colors.white.withOpacity(0.35),
+                            blurRadius: 14)
+                      ]
+                    : null,
               ),
             ).workaroundFreezeLinuxMint(),
           ),
@@ -335,9 +497,95 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         value: gFFI.serverModel,
         child: Consumer<ServerModel>(
           builder: (context, model, child) {
-            return buildPasswordBoard2(context, model);
+            return buildUnattendedBoard(context, model);
           },
         ));
+  }
+
+  Future<void> _setUnattended(ServerModel model, bool on) async {
+    if (!on) {
+      await model.setApproveMode('click');
+      return;
+    }
+    enable() async {
+      await model.setVerificationMethod(kUsePermanentPassword);
+      await model.setApproveMode('both');
+    }
+
+    final passwordSet =
+        (await bind.mainGetCommon(key: "permanent-password-set")) == "true";
+    if (passwordSet) {
+      await enable();
+    } else {
+      setPasswordDialog(notEmptyCallback: () => enable());
+    }
+  }
+
+  Widget buildUnattendedBoard(BuildContext context, ServerModel model) {
+    final textColor = Theme.of(context).textTheme.titleLarge?.color;
+    final on = model.approveMode != 'click';
+    final canEdit = !bind.isDisableSettings();
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      decoration: _cardDecoration(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Acesso sem supervisão',
+                        style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: textColor)),
+                    const SizedBox(height: 2),
+                    Text(
+                        on
+                            ? 'Quem tiver a senha entra sem ninguém aceitar.'
+                            : 'Desligado: cada acesso precisa ser aceito aqui.',
+                        style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.35,
+                            color: textColor?.withOpacity(0.55))),
+                  ],
+                ),
+              ),
+              Transform.scale(
+                scale: 0.85,
+                child: Switch(
+                  value: on,
+                  activeColor: Colors.black,
+                  activeTrackColor: Colors.white,
+                  inactiveThumbColor: const Color(0xFF71717A),
+                  inactiveTrackColor: Colors.transparent,
+                  onChanged: canEdit ? (v) => _setUnattended(model, v) : null,
+                ),
+              ),
+            ],
+          ),
+          if (on && canEdit && !isChangePermanentPasswordDisabled())
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                onPressed: () => setPasswordDialog(),
+                icon: const Icon(Icons.key_outlined, size: 16),
+                label: const Text('Trocar senha de acesso'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: textColor,
+                  side: BorderSide(color: textColor!.withOpacity(0.25)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   buildPasswordBoard2(BuildContext context, ServerModel model) {
@@ -436,7 +684,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           Text(
             isOutgoingOnly
                 ? 'Conecte-se a outro computador pelo ID.'
-                : 'Passe o ID e a senha para quem vai acessar este computador.',
+                : 'Passe o ID para quem vai acessar. Quando conectarem, você clica em Aceitar.',
             style: TextStyle(
                 fontSize: 12.5, height: 1.4, color: textColor?.withOpacity(0.55)),
           ),

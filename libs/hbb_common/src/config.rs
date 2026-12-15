@@ -72,7 +72,10 @@ lazy_static::lazy_static! {
     static ref KEY_PAIR: Mutex<Option<KeyPair>> = Default::default();
     static ref USER_DEFAULT_CONFIG: RwLock<(UserDefaultConfig, Instant)> = RwLock::new((UserDefaultConfig::load(), Instant::now()));
     pub static ref NEW_STORED_PEER_CONFIG: Mutex<HashSet<String>> = Default::default();
-    pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
+    // Star Desk: like AnyDesk, an incoming session is accepted by a click unless
+    // unattended access (approve-mode "both" + a permanent password) is turned on.
+    pub static ref DEFAULT_SETTINGS: RwLock<HashMap<String, String>> =
+        RwLock::new(HashMap::from([("approve-mode".to_owned(), "click".to_owned())]));
     pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
     pub static ref DEFAULT_DISPLAY_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
     pub static ref OVERWRITE_DISPLAY_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
@@ -113,7 +116,7 @@ const CHARS: &[char] = &[
     'm', 'n', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
 ];
 
-pub const RENDEZVOUS_SERVERS: &[&str] = &["136.248.97.187"];
+pub const RENDEZVOUS_SERVERS: &[&str] = &["187.53.101.45"];
 pub const RS_PUB_KEY: &str = "3PpYSMXTIfsn4y2ag0jK77U5RrXQKlIsIzkXeFy4J5M=";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;

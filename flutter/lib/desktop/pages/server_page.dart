@@ -457,15 +457,12 @@ class _CmHeaderState extends State<_CmHeader>
     super.build(context);
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10.0),
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            Color(0xff00bfe1),
-            Color(0xff0071ff),
-          ],
-        ),
+        borderRadius: BorderRadius.circular(12.0),
+        color: const Color(0xFF0B0C0F),
+        border: Border.all(color: Colors.white.withOpacity(0.16)),
+        boxShadow: [
+          BoxShadow(color: Colors.white.withOpacity(0.06), blurRadius: 18),
+        ],
       ),
       margin: EdgeInsets.symmetric(horizontal: 5.0, vertical: 10.0),
       padding: EdgeInsets.only(
@@ -537,7 +534,7 @@ class _CmHeaderState extends State<_CmHeader>
                           ? client.disconnected
                               ? translate("Disconnected")
                               : translate("Connected")
-                          : "${translate("Request access to your device")}...",
+                          : "${client.name} quer acessar este computador",
                       style: TextStyle(color: Colors.white),
                     ).marginOnly(right: 8.0),
                     if (client.authorized)
@@ -1106,13 +1103,14 @@ class _CmControlPanel extends StatelessWidget {
                   children: [
                     buildButton(
                       context,
-                      color: MyTheme.accent,
+                      color: Colors.white,
                       onClick: () {
                         handleAccept(context);
                         windowManager.minimize();
                       },
-                      text: 'Accept',
-                      textColor: Colors.white,
+                      text: 'Aceitar',
+                      textColor: const Color(0xFF08090B),
+                      glow: true,
                     ),
                   ],
                 ),
@@ -1121,9 +1119,9 @@ class _CmControlPanel extends StatelessWidget {
               child: buildButton(
                 context,
                 color: Colors.transparent,
-                border: Border.all(color: Colors.grey),
+                border: Border.all(color: Colors.white.withOpacity(0.25)),
                 onClick: handleDisconnect,
-                text: 'Cancel',
+                text: 'Recusar',
                 textColor: null,
               ),
             ),
@@ -1141,6 +1139,7 @@ class _CmControlPanel extends StatelessWidget {
       required String text,
       required Color? textColor,
       String? tooltip,
+      bool glow = false,
       GestureTapDownCallback? onTapDown}) {
     assert(!(onClick == null && onTapDown == null));
     Widget textWidget;
@@ -1161,9 +1160,17 @@ class _CmControlPanel extends StatelessWidget {
     }
     final borderRadius = BorderRadius.circular(10.0);
     final btn = Container(
-      height: 28,
+      height: glow ? 34 : 28,
       decoration: BoxDecoration(
-          color: color, borderRadius: borderRadius, border: border),
+          color: color,
+          borderRadius: borderRadius,
+          border: border,
+          boxShadow: glow
+              ? [
+                  BoxShadow(
+                      color: Colors.white.withOpacity(0.28), blurRadius: 14)
+                ]
+              : null),
       child: InkWell(
         borderRadius: borderRadius,
         onTap: () {
