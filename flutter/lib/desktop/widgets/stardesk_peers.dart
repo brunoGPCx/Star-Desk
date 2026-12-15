@@ -58,8 +58,8 @@ class _StarDeskPeersState extends State<StarDeskPeers> {
             final online = {
               for (final p in recent.peers) p.id: p.online,
             };
-            return SingleChildScrollView(
-              padding: const EdgeInsets.only(right: 16, bottom: 20),
+            return Padding(
+              padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

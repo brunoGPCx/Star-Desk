@@ -12,6 +12,7 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
+import 'package:flutter_hbb/desktop/widgets/stardesk_peers.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -58,6 +59,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    if (!isIncomingOnly && !bind.isOutgoingOnly()) {
+      return _buildBlock(child: _buildStarDeskHome(context));
+    }
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,6 +71,71 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
       ],
     ));
+  }
+
+  // Star Desk layout: this computer and the connect box side by side,
+  // recent and favorite computers below, status bar at the bottom.
+  Widget _buildStarDeskHome(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final left = ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          buildPresetPasswordWarning(),
+          buildIDBoard(context),
+          buildPasswordBoard(context),
+        ],
+      ),
+    );
+    return Container(
+      color: isDark ? const Color(0xFF08090B) : Theme.of(context).scaffoldBackgroundColor,
+      child: Column(
+        children: [
+          if (isDark)
+            Container(
+              height: 1,
+              margin: const EdgeInsets.symmetric(horizontal: 120),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [
+                  Colors.transparent,
+                  Colors.white.withOpacity(0.7),
+                  Colors.transparent
+                ]),
+                boxShadow: [
+                  BoxShadow(
+                      color: Colors.white.withOpacity(0.5), blurRadius: 8)
+                ],
+              ),
+            ),
+          buildBrandHeader(context),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _leftPaneScrollController,
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(width: 300, child: left),
+                      const SizedBox(width: 18),
+                      Expanded(child: ConnectionPage()),
+                    ],
+                  ),
+                  Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+                  const SizedBox(height: 24),
+                  const StarDeskPeers(),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          OnlineStatusWidget(),
+        ],
+      ),
+    );
   }
 
   Widget _buildBlock({required Widget child}) {
@@ -258,8 +327,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   buildIDBoard(BuildContext context) {
     final model = gFFI.serverModel;
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 10),
+      padding: const EdgeInsets.fromLTRB(18, 16, 10, 12),
       decoration: _cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,7 +442,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final on = model.approveMode != 'click';
     final canEdit = !bind.isDisableSettings();
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       decoration: _cardDecoration(context),
       child: Column(

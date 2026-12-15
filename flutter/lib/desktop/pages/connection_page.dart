@@ -16,7 +16,6 @@ import 'package:flutter_hbb/models/peer_model.dart';
 import '../../common.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../../common/widgets/peer_tab_page.dart';
-import '../widgets/stardesk_peers.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../models/platform_model.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
@@ -303,59 +302,45 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   @override
   Widget build(BuildContext context) {
-    final isOutgoingOnly = bind.isOutgoingOnly();
     final textColor = Theme.of(context).textTheme.titleLarge?.color;
-    return Column(
-      children: [
-        Expanded(
-            child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Acessar outro computador',
-              style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.4,
-                  color: textColor),
-            ).marginOnly(top: 28, right: 28),
-            Text(
-              'Digite o ID do computador que você quer controlar.',
-              style:
-                  TextStyle(fontSize: 13, color: textColor?.withOpacity(0.55)),
-            ).marginOnly(top: 4, bottom: 16, right: 28),
-            Row(
-              children: [
-                Flexible(child: _buildRemoteIDTextField(context)),
-              ],
-            ).marginOnly(right: 28),
-            SizedBox(height: 28),
-            Expanded(child: StarDeskPeers()),
-          ],
-        ).paddingOnly(left: 28.0, right: 12)),
-        if (!isOutgoingOnly) const Divider(height: 1),
-        if (!isOutgoingOnly) OnlineStatusWidget()
-      ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0B0C0F) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+            color: isDark
+                ? Colors.white.withOpacity(0.14)
+                : const Color(0xFFE4E4E7)),
+        boxShadow: isDark
+            ? [BoxShadow(color: Colors.white.withOpacity(0.05), blurRadius: 18)]
+            : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'ACESSAR OUTRO COMPUTADOR',
+            style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.6,
+                color: textColor?.withOpacity(0.5)),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Digite o ID do computador que você quer controlar.',
+            style: TextStyle(fontSize: 12.5, color: textColor?.withOpacity(0.55)),
+          ),
+          const SizedBox(height: 14),
+          _buildRemoteIDTextField(context),
+        ],
+      ),
     );
   }
 
-  /// Callback for the connect button.
-  /// Connects to the selected peer.
-  void onConnect(
-      {bool isFileTransfer = false,
-      bool isViewCamera = false,
-      bool isTerminal = false,
-      bool isTcpTunneling = false}) {
-    var id = _idController.id;
-    connect(context, id,
-        isFileTransfer: isFileTransfer,
-        isViewCamera: isViewCamera,
-        isTerminal: isTerminal,
-        isTcpTunneling: isTcpTunneling);
-  }
-
-  /// UI for the remote ID TextField.
-  /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
     var w = Container(
       child: Ink(
@@ -529,12 +514,28 @@ class _ConnectionPageState extends State<ConnectionPage>
                   },
                 )),
                 const SizedBox(width: 10),
-                SizedBox(
+                Container(
                   height: 48.0,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: Theme.of(context).brightness == Brightness.dark
+                        ? [
+                            BoxShadow(
+                                color: Colors.white.withOpacity(0.28),
+                                blurRadius: 22)
+                          ]
+                        : null,
+                  ),
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: MyTheme.accent,
-                      foregroundColor: Colors.white,
+                      backgroundColor:
+                          Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white
+                              : const Color(0xFF0A0A0A),
+                      foregroundColor:
+                          Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFF08090B)
+                              : Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(horizontal: 26),
                       shape: RoundedRectangleBorder(
